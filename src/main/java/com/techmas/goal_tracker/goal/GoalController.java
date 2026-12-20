@@ -1,85 +1,74 @@
 package com.techmas.goal_tracker.goal;
 
+import com.techmas.goal_tracker.checkin.CheckInRepository;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.net.URI;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
-// a REST API for goals.
+// The same API as yesterday, now backed by a database.
 //   GET    /api/goals        → list them
 //   GET    /api/goals/{id}   → one goal (404 if it doesn't exist)
 //   POST   /api/goals        → create one (201 + where to find it)
-//   DELETE /api/goals/{id}   → delete one (204)
-// Goals live in memory for now, so they vanish when the app stops. Adding a database fixes that.
-
-// @RestController: this class answers web requests, and what its methods
-//                  return is sent back as JSON.
-// @RequestMapping: every address in this class starts with /api/goals.
+//   DELETE /api/goals/{id}   → delete one and its check-ins (204)
 @RestController
 @RequestMapping("/api/goals")
 public class GoalController {
 
-    // Where the goals are kept: a lookup table from an id to its goal.
-    // ConcurrentHashMap is a Map that stays correct when two requests
-    // arrive at the same moment.
-    private final Map<Long, Goal> goals = new ConcurrentHashMap<>();
+    // The Map and the AtomicLong are gone. The two repositories replace them.
+    private final GoalRepository goals;
+    private final CheckInRepository checkIns;
 
-    // A counter that hands out the next free id: 1, then 2, then 3...
-    // AtomicLong makes sure two requests never get the same number.
-    private final AtomicLong nextId = new AtomicLong(1);
+    // We never write "new GoalRepository()". Spring creates the repositories
+    // and passes them in here when it creates this controller.
+    public GoalController(GoalRepository goals, CheckInRepository checkIns) {
+        this.goals = goals;
+        this.checkIns = checkIns;
+    }
 
-    // GET /api/goals → every goal, as a JSON list. Status 200.
+    // GET /api/goals → every goal, oldest first. The database does the sorting now.
     @GetMapping
     public List<Goal> list() {
-        // A Map has no order, so sort by id: oldest goal first.
-        return goals.values().stream().sorted((a, b) -> a.getId().compareTo(b.getId())).toList();
+        return goals.findAllByOrderByIdAsc();
     }
 
-    // GET /api/goals/1 → one goal. Status 200, or 404 if there's no such goal.
-    // @PathVariable reads the 1 out of the address and puts it in "id".
+    // GET /api/goals/1 → one goal, or 404.
+    // findById gives back a box that either holds the goal or is empty.
+    // orElseThrow opens it: hand over the goal, or throw our 404 if it's empty.
     @GetMapping("/{id}")
     public Goal get(@PathVariable Long id) {
-        Goal goal = goals.get(id);   // null if nothing is stored under that id
-        if (goal == null) {
-            // Throwing this makes Spring answer with a 404 and our message.
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No goal with id " + id);
-        }
-        return goal;
+        return goals.findById(id).orElseThrow(() -> notFound(id));
     }
 
-    // POST /api/goals → create a goal from the JSON that was sent. Status 201.
-    // @RequestBody turns that JSON into a NewGoal.
-    // @Valid checks NewGoal's rules first. If one is broken, this method
-    // never runs and the sender gets a 400.
+    // POST /api/goals → create a goal. Status 201.
     @PostMapping
     public ResponseEntity<Goal> create(@Valid @RequestBody NewGoal request) {
-        // Build the real Goal: a fresh id, plus what the sender gave us.
-        // strip() removes any spaces from the start and end of the title.
-        Goal goal = new Goal(nextId.getAndIncrement(), request.title().strip(), request.why());
-
-        // Store it under its id so we can find it again.
-        goals.put(goal.getId(), goal);
-
-        // Answer 201 Created, with the new goal's address (/api/goals/1)
-        // and the goal itself as JSON.
+        // save() stores the goal as a new row and hands it back,
+        // now with the id the database picked.
+        Goal goal = goals.save(new Goal(request.title().strip(), request.why()));
         return ResponseEntity.created(URI.create("/api/goals/" + goal.getId())).body(goal);
     }
 
-    // DELETE /api/goals/1 → delete one goal. Status 204, or 404 if there's no such goal.
-    // @ResponseStatus sets the code for when it works: 204, "done, nothing to send back".
+    // DELETE /api/goals/1 → delete the goal AND its check-ins. Status 204, or 404.
+    // @Transactional: the two deletes below count as one action.
+    // Either both happen, or neither does.
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
     public void delete(@PathVariable Long id) {
-        // remove() hands back the goal it removed, or null if there wasn't one.
-        if (goals.remove(id) == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No goal with id " + id);
-        }
+        Goal goal = get(id);            // reuses the method above, 404 included
+        checkIns.deleteByGoal(goal);    // first the check-ins that point at the goal
+        goals.delete(goal);             // then the goal itself
+    }
+
+    // The 404 for "no such goal", in one place.
+    // It's public and static so CheckInController can use it too.
+    public static ResponseStatusException notFound(Long id) {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "No goal with id " + id);
     }
 }
