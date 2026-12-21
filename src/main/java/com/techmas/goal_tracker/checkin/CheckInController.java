@@ -3,6 +3,8 @@ package com.techmas.goal_tracker.checkin;
 import com.techmas.goal_tracker.goal.Goal;
 import com.techmas.goal_tracker.goal.GoalController;
 import com.techmas.goal_tracker.goal.GoalRepository;
+import com.techmas.goal_tracker.progress.StreakCalculator;
+
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -56,7 +58,7 @@ public class CheckInController {
         //    to a nearby one. previousOrSame(MONDAY) is "the most recent Monday,
         //    or this day if it already is one". with(...) applies it and hands
         //    back a new date, so we don't do the calendar math ourselves.
-        LocalDate weekOf = day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate weekOf = StreakCalculator.mondayOf(day);
 
         // 4. Already checked in for that week? Answer 409 Conflict.
         if (checkIns.existsByGoalAndWeekOf(goal, weekOf)) {
