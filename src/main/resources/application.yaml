@@ -1,4 +1,8 @@
 spring:
+  ai:
+    model:
+      chat: none
+      embedding: none
   application:
     name: goal-tracker
   datasource:

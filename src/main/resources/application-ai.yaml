@@ -1,0 +1,12 @@
+spring:
+  config:
+    import: optional:file:local.properties
+  ai:
+    model:
+      chat: google-genai
+    google:
+      genai:
+        api-key: ${GEMINI_API_KEY}
+        chat:
+          model: ${GEMINI_MODEL}
+          max-output-tokens: 4096
