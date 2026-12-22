@@ -1,8 +1,15 @@
 spring:
+  autoconfigure:
+    # This connection auto-configuration does not honor the embedding on/off switch.
+    # SearchEmbeddingConfiguration imports it only when both required profiles are active.
+    exclude: org.springframework.ai.model.google.genai.autoconfigure.embedding.GoogleGenAiEmbeddingConnectionAutoConfiguration
   ai:
     model:
       chat: none
-      embedding: none
+      embedding:
+        text: none
+    vectorstore:
+      type: none
   application:
     name: goal-tracker
   datasource:

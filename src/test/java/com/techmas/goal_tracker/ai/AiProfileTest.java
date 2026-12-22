@@ -29,6 +29,7 @@ class AiProfileTest {
         assertInstanceOf(GoogleGenAiChatModel.class, model);
         assertEquals("test-model", model.getOptions().getModel());
         assertEquals(4096, model.getOptions().getMaxTokens());
-        assertEquals("none", environment.getProperty("spring.ai.model.embedding"));
+        assertEquals("none", environment.getProperty("spring.ai.model.embedding.text"));
+        assertEquals("none", environment.getProperty("spring.ai.vectorstore.type"));
     }
 }

@@ -10,3 +10,37 @@ spring:
         chat:
           model: ${GEMINI_MODEL}
           max-output-tokens: 4096
+
+---
+# Embeddings and storage are needed together; H2 never gets a pgvector store.
+spring:
+  config:
+    activate:
+      on-profile: supabase & ai
+  datasource:
+    hikari:
+      # Keep goal_tracker first: this overrides the URL's currentSchema, and tables must not land in public.
+      connection-init-sql: SET search_path TO goal_tracker, public, extensions
+  ai:
+    model:
+      embedding:
+        text: google-genai
+    google:
+      genai:
+        embedding:
+          api-key: ${GEMINI_API_KEY}
+          text:
+            model: gemini-embedding-001
+            dimensions: 768
+            # Notes and short feeling queries use the same similarity embedding space.
+            task-type: SEMANTIC_SIMILARITY
+    vectorstore:
+      type: pgvector
+      pgvector:
+        schema-name: check_in_search
+        table-name: check_in_vectors
+        dimensions: 768
+        distance-type: COSINE_DISTANCE
+        index-type: NONE
+        initialize-schema: true
+        remove-existing-vector-store-table: false

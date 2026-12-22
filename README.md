@@ -40,7 +40,80 @@ Stop the app and restart without AI:
 ```
 
 The same request now returns 503 with detail `AI is switched off: run with the ai profile`.
-AI is disabled by default and in automated tests. Embeddings remain disabled in this lesson.
+AI is disabled by default. Semantic search requires both `supabase` and `ai`.
+
+## Search check-ins by meaning
+
+Search uses the separate text model `gemini-embedding-001` and your existing `GEMINI_API_KEY`.
+It creates 768-dimensional embeddings for both notes and queries, using `SEMANTIC_SIMILARITY`
+to compare their meanings. `GEMINI_MODEL` still controls chat and milestone generation only.
+
+| Profiles | Check-in search |
+| --- | --- |
+| None | Off (503) |
+| `ai` | Off; the database is H2 |
+| `supabase` | Off; there is no embedding model |
+| `supabase,ai` | On; Gemini embeddings and Supabase pgvector |
+
+On the first start with both profiles, Spring AI creates the separate schema/table
+`check_in_search.check_in_vectors` and required PostgreSQL extensions (`vector`, `hstore`,
+and `uuid-ossp`). The database account needs permission to create these objects. Existing
+check-in tables are unchanged. Keep `check_in_search` out of Supabase's exposed API schemas;
+the backend accesses it over JDBC. Connections include `extensions` in their search path,
+so extensions installed there by Supabase can be found.
+
+If extension creation is denied, enable these extensions using an administrative account in
+Supabase's SQL Editor, then restart:
+
+```sql
+create extension if not exists vector with schema extensions;
+create extension if not exists hstore with schema extensions;
+create extension if not exists "uuid-ossp" with schema extensions;
+```
+
+Start locally in **Git Bash**:
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.profiles=supabase,ai
+```
+
+In a second terminal, replace `1` with a goal ID from `GET /api/goals`:
+
+```bash
+# Embed notes saved before search was added (safe to repeat).
+curl -X POST localhost:8080/api/goals/1/check-ins/reindex
+
+# Search up to five notes, closest first.
+curl -G localhost:8080/api/goals/1/check-ins/search --data-urlencode 'q=tired'
+```
+
+Reindex returns `{"indexed":3}` for three nonblank notes, or `{"indexed":0}` if none exist.
+Repeated reindexing replaces the same document IDs rather than adding duplicates. New
+check-ins are indexed after saving; if embedding fails, the check-in still returns 201 and
+remains saved. Fix the provider issue and reindex to recover. Reindexing processes 50 notes
+per batch; a failed later batch may leave earlier batches indexed, and retrying is safe.
+
+Search returns objects shaped like `{"score":0.56,"checkIn":{...}}`, ordered by cosine
+similarity and scoped to the requested goal. Scores are rounded to two decimals and are
+similarity measures, not probabilities. Missing/blank queries return 400, missing goals 404,
+disabled search/reindex 503, and provider or vector-store failures 502. Search skips stale
+entries whose check-ins no longer exist. Deleting a goal with search enabled also deletes
+its vectors; a vector-deletion failure rolls back the goal deletion. When search is off,
+goal deletion still works but existing vectors are not cleaned up.
+
+Inspect stored vectors in Supabase's SQL Editor:
+
+```sql
+select content, metadata, vector_dims(embedding) as dimensions, embedding
+from check_in_search.check_in_vectors;
+```
+
+Both configured dimension values must stay at 768. Changing an embedding model, task type,
+or dimension requires a fresh vector table and reindexing all notes; do not mix embeddings
+from different configurations. The application never drops an existing vector table.
+
+Search does not require a working chat request, but it does require a valid Gemini key,
+embedding-model access, and available quota. A chat 502 is a separate issue.
 
 ## Tests
 
@@ -48,7 +121,10 @@ AI is disabled by default and in automated tests. Embeddings remain disabled in 
 .\mvnw.cmd test
 ```
 
-Tests use H2 and a fake chat model; they do not contact Gemini or Supabase.
+Tests use H2, fake chat/embedding models, and an in-memory vector store; they do not contact
+Gemini or Supabase. Configuration tests construct real clients with dummy credentials
+without sending requests. The test suite covers ranking, goal isolation, reindexing,
+deletion, disabled profiles, and saving check-ins during an embedding outage.
 An actual Gemini smoke test requires your own valid API key and accessible model.
 If the live request fails, check the model ID, API key, and account quota in AI Studio.
 
