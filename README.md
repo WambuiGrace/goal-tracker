@@ -2,6 +2,26 @@
 
 Spring Boot goal tracker using Supabase Postgres, with optional Gemini chat through Spring AI.
 
+## Web pages
+
+Run locally with the default H2 database and AI off:
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+Open http://localhost:8080 to add goals, view progress, and check in each week.
+Goal pages include a fallback coaching nudge when AI is off. Enable the `ai`
+profile using the setup below to generate monthly milestones with **Plan my year**.
+This project uses `supabase,ai` for the connected database and AI, rather than `oracle,ai`.
+
+On a phone on the same Wi-Fi, open `http://<laptop-IPv4-address>:8080`;
+find the laptop's address with `ipconfig`. The app must remain running and the
+network/firewall must allow incoming connections. The pages adapt to phone width.
+Existing JSON endpoints remain available under `/api`.
+
+Run page and API tests with `.\mvnw.cmd test`.
+
 ## Local AI setup
 
 Create an API key in [Google AI Studio](https://aistudio.google.com/api-keys).

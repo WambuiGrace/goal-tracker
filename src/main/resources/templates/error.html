@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Something went wrong</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+    <!-- Spring Boot shows this page for any error on a page, with the status filled in. -->
+    <h1 th:text="${status == 404} ? 'Not found' : 'Something went wrong'">Not found</h1>
+    <p class="muted" th:text="|Error ${status}|">Error 404</p>
+    <a th:href="@{/}">← Back to your goals</a>
+</main>
+</body>
+</html>

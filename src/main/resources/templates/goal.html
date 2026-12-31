@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${goal.title}">Goal</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+    <a th:href="@{/}">← All goals</a>
+
+    <h1 th:text="${goal.title}">Run a half marathon</h1>
+    <p class="muted" th:if="${goal.why}" th:text="${goal.why}">To prove I can stick with something hard</p>
+
+    <!-- Messages from the last form, if there are any (see "flash" in PageController). -->
+    <p class="note ok" role="status" th:if="${message}" th:text="${message}">Checked in.</p>
+    <p class="note error" role="alert" th:if="${error}" th:text="${error}">Something went wrong.</p>
+
+    <!-- Progress -->
+    <section class="card stats">
+        <div><strong th:text="${progress.currentStreak}">3</strong>week streak</div>
+        <div><strong th:text="${progress.longestStreak}">5</strong>longest</div>
+        <div><strong th:text="|${progress.onTrackPercent}%|">80%</strong>on track</div>
+    </section>
+
+    <!-- This week's nudge -->
+    <section class="card nudge">
+        <p th:text="${nudge.nudge}">Keep going!</p>
+        <p class="muted" th:text="${nudge.source == 'ai'} ? 'Your AI coach' : 'From the app (the AI coach was unavailable)'">Your AI coach</p>
+    </section>
+
+    <!-- Check in. Only shown if you haven't checked in this week yet. -->
+    <form class="card" th:if="${!progress.checkedInThisWeek}"
+          th:action="@{/goals/{id}/check-ins(id=${goal.id})}" method="post">
+        <h2>How did this week go?</h2>
+        <label class="choice"><input type="radio" name="onTrack" value="true" checked> On track</label>
+        <label class="choice"><input type="radio" name="onTrack" value="false"> Not this week</label>
+        <label for="note">Note <span class="muted">(optional)</span></label>
+        <textarea id="note" name="note" rows="3" maxlength="1000" placeholder="Ran three times, felt strong"></textarea>
+        <button type="submit">Check in</button>
+    </form>
+    <p class="card" th:if="${progress.checkedInThisWeek}">✅ You've checked in this week.</p>
+
+    <!-- Milestones -->
+    <section class="card">
+        <h2>Milestones</h2>
+        <ol class="milestones" th:unless="${milestones.isEmpty()}">
+            <li th:each="m : ${milestones}" th:classappend="${m.done} ? 'done'">
+                <span class="month" th:text="${months[m.month - 1]}">Jan</span>
+                <span th:text="${m.title}">Run 5 km without stopping</span>
+            </li>
+        </ol>
+        <!-- onsubmit adds the class "planning" as the form is sent. style.css then hides
+             the button and shows the animation until the finished page comes back. -->
+        <form class="plan" th:if="${milestones.isEmpty()}" th:action="@{/goals/{id}/milestones(id=${goal.id})}"
+              method="post" onsubmit="this.classList.add('planning')">
+            <p class="muted">No plan yet. The AI can break this goal into 12 monthly steps.</p>
+            <button type="submit">Plan my year</button>
+            <div class="planning-now" role="status">
+                <!-- One letter per month, J to D. --i is each letter's place, so they light up in turn. -->
+                <div class="year" aria-hidden="true">
+                    <span th:each="m, i : ${months}" th:style="|--i: ${i.index}|" th:text="${m.substring(0, 1)}">J</span>
+                </div>
+                <p>Planning your year with AI… this usually takes 10–20 seconds.</p>
+            </div>
+        </form>
+    </section>
+
+    <!-- Every check-in, newest first -->
+    <section class="card">
+        <h2>Check-ins</h2>
+        <p class="muted" th:if="${checkIns.isEmpty()}">No check-ins yet.</p>
+        <ul class="check-ins">
+            <li th:each="c : ${checkIns}">
+                <span th:text="${c.onTrack} ? '✅' : '➖'">✅</span>
+                <span class="muted" th:text="|Week of ${#temporals.format(c.weekOf, 'd MMM')}|">Week of 7 Dec</span>
+                <span th:if="${c.note}" th:text="${c.note}">Ran three times</span>
+            </li>
+        </ul>
+    </section>
+</main>
+</body>
+</html>

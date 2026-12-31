@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
@@ -16,11 +17,13 @@ import java.util.Map;
 // Turns a failed @Valid into a 400 that says what's wrong:
 //   { "status": 400, "detail": "Some fields need fixing", "errors": { "title": "title can't be empty" } }
 
-// @RestControllerAdvice: this class handles errors for ALL controllers,
+// @RestControllerAdvice: this class handles errors for our controllers,
 // so we write this once instead of in every controller.
+// annotations = RestController.class: only the API's controllers. Web pages
+// get Spring Boot's error page instead of JSON.
 // "extends ResponseEntityExceptionHandler": start from Spring's own error
 // handling, and only replace the one part we want to improve.
-@RestControllerAdvice
+@RestControllerAdvice(annotations = RestController.class)
 public class ValidationErrors extends ResponseEntityExceptionHandler {
 
     // Spring calls this method whenever a @Valid check fails.

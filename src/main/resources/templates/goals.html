@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My 2027 goals</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+    <h1>My 2027 goals</h1>
+
+    <!-- One card per goal. th:each repeats this <a> for every row. -->
+    <a class="card goal" th:each="row : ${rows}" th:href="@{/goals/{id}(id=${row.goal.id})}">
+        <strong th:text="${row.goal.title}">Run a half marathon</strong>
+        <span class="streak" th:text="|🔥 ${row.progress.currentStreak}|">🔥 3</span>
+    </a>
+
+    <p class="muted" th:if="${rows.isEmpty()}">No goals yet. Add your first one below.</p>
+
+    <!-- The form for a new goal. th:object is the NewGoal it fills in;
+         th:field="*{title}" ties a box to newGoal.title, and puts back what was typed. -->
+    <form class="card" th:action="@{/goals}" th:object="${newGoal}" method="post">
+        <h2>Add a goal</h2>
+
+        <label for="title">Goal</label>
+        <input id="title" th:field="*{title}" maxlength="100" placeholder="Run a half marathon"
+               th:attr="aria-invalid=${#fields.hasErrors('title')},aria-describedby=${#fields.hasErrors('title') ? 'title-error' : null}">
+        <p id="title-error" class="error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}">title can't be empty</p>
+
+        <label for="why">Why it matters <span class="muted">(optional)</span></label>
+        <textarea id="why" th:field="*{why}" rows="2" maxlength="500" placeholder="To prove I can stick with something hard"
+                  th:attr="aria-invalid=${#fields.hasErrors('why')},aria-describedby=${#fields.hasErrors('why') ? 'why-error' : null}"></textarea>
+        <p id="why-error" class="error" th:if="${#fields.hasErrors('why')}" th:errors="*{why}">why is too long</p>
+
+        <button type="submit">Add goal</button>
+    </form>
+</main>
+</body>
+</html>

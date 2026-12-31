@@ -1,0 +1,32 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "helvetica",
+        "createdAt": "2026-12-31T08:24:55.012Z",
+        "reason": "Agent: the user supplied this exact Helvetica font stack in the requested stylesheet."
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "src/main/resources/templates/goals.html"
+        ],
+        "createdAt": "2026-12-31T08:24:55.136Z",
+        "reason": "Agent: detector cannot resolve Spring Boot static /style.css from templates. Actual stylesheet defines h1 1.8rem and h2 1.1rem, a 1.64 ratio."
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "src/main/resources/templates/goal.html"
+        ],
+        "createdAt": "2026-12-31T08:24:55.256Z",
+        "reason": "Agent: detector cannot resolve Spring Boot static /style.css from templates. Actual stylesheet defines h1 1.8rem and h2 1.1rem, a 1.64 ratio."
+      }
+    ]
+  }
+}
