@@ -35,3 +35,5 @@ build/
 /data/
 
 /local.properties
+/.env
+/.env.*

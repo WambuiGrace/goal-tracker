@@ -1,0 +1,24 @@
+# Only build inputs enter the build context.
+**
+!pom.xml
+!mvnw
+!.mvn/
+!.mvn/**
+!src/
+!src/**
+
+# Exclude credentials even if someone places them under an allowed directory.
+**/local.properties
+**/local.properties.*
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.sso
+**/Wallet*/**
+**/wallets/**
+**/.oci/**
+**/target/**

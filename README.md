@@ -22,6 +22,66 @@ Existing JSON endpoints remain available under `/api`.
 
 Run page and API tests with `.\mvnw.cmd test`.
 
+## Docker (Windows PowerShell)
+
+Install and open [Docker Desktop for Windows](https://docs.docker.com/desktop/setup/install/windows-install/)
+using the WSL 2 backend and Linux containers. Reopen your terminal after installation.
+From this project folder:
+
+```powershell
+docker run --rm hello-world
+.\mvnw.cmd test
+docker build -t goal-tracker .
+docker images goal-tracker
+```
+
+The Dockerfile builds using Java 27, then copies only the executable jar into a
+Java 27 runtime image. The app runs as an unprivileged user. `.dockerignore`
+allows only build inputs, excluding local credentials even from the build stage.
+Tests run separately; the image build skips them.
+
+Try the app with H2 and AI off:
+
+```powershell
+docker run --rm -p 8080:8080 goal-tracker
+```
+
+Open http://localhost:8080. Stop with Ctrl+C. This container starts with its own
+empty database; removing it deletes that database. To preserve container H2 data
+across runs, use a named volume instead:
+
+```powershell
+docker run --rm -p 8080:8080 --mount source=goal-tracker-data,target=/app/data goal-tracker
+```
+
+For your existing Supabase database and Gemini AI:
+
+```powershell
+docker run --rm -p 8080:8080 `
+  --env-file local.properties `
+  -e SPRING_PROFILES_ACTIVE=supabase,ai `
+  -e SERVER_PORT=8080 `
+  goal-tracker
+```
+
+Keep each PowerShell backtick as the very last character on its line. This app
+uses `supabase,ai`, not the tutorial's `oracle,ai`; no wallet or OCI mounts are needed.
+The existing profile files already read `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`,
+`GEMINI_API_KEY`, and `GEMINI_MODEL` and make importing `local.properties` optional.
+Docker reads that file on your laptop and passes its values at runtime; it never
+copies the file into the image. Use plain `NAME=value` lines with no surrounding
+quotes, Java-properties escape sequences, or multiline values: Docker env files
+and Java properties files have different parsing rules. If your properties need
+those features, create a separate ignored `.env` file containing the literal values.
+
+Stop any locally running app on port 8080 first, or use `-p 8081:8080` and open
+http://localhost:8081. For a database-only run, use `SPRING_PROFILES_ACTIVE=supabase`.
+For phone access, use your laptop's Wi-Fi IPv4 address and the published port.
+
+Before sharing an image, check Git history for current secret values as well as
+checking ignore files. An exact-value history search cannot rule out old, changed,
+or differently encoded secrets. Rotate any credentials found in shared history.
+
 ## Local AI setup
 
 Create an API key in [Google AI Studio](https://aistudio.google.com/api-keys).
