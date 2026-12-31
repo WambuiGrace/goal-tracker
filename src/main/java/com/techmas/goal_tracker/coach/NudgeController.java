@@ -19,7 +19,7 @@ public class NudgeController {
         this.coach = coach;
     }
 
-    // 200 with the nudge, 404 if there's no such goal, 503 if AI is switched off.
+    // 200 with a nudge (from the AI, or the fallback), or 404 if there's no such goal.
     @GetMapping("/api/goals/{goalId}/nudge")
     public Nudge nudge(@PathVariable Long goalId) {
         Goal goal = goals.findById(goalId).orElseThrow(() -> GoalController.notFound(goalId));
