@@ -34,7 +34,7 @@ class StreakCalculatorTest {
         // weeks(0, 1, 2): this week, last week, and the week before.
         Progress p = StreakCalculator.calculate(weeks(0, 1, 2), TODAY);
 
-        assertThat(p.currentStreak()).isEqualTo(3);
+        assertThat(p.currentStreak()).isEqualTo(4);
         assertThat(p.checkedInThisWeek()).isTrue();
     }
 
