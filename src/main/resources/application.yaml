@@ -28,6 +28,12 @@ server:
       # Keep the session id in a cookie only, never in the address (;jsessionid=...)
       tracking-modes: cookie
 
+management:
+  endpoint:
+    health:
+      # List each check (database, disk space) with its status, but no details.
+      show-components: always
+
 logging:
   level:
     web: debug

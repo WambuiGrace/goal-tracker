@@ -31,7 +31,10 @@ public class PasswordFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return password.length == 0;
+        // The health check stays open, so a monitor can call it. It only says UP or DOWN.
+        boolean healthCheck = ("GET".equals(request.getMethod()) || "HEAD".equals(request.getMethod()))
+                && "/actuator/health".equals(request.getRequestURI());
+        return password.length == 0 || healthCheck;
     }
 
     @Override

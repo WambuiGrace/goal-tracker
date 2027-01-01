@@ -89,7 +89,9 @@ public class NudgeService {
 
         // 3. Ask the model (empty if AI is off, too slow, or failed).
         String facts = NudgePrompt.facts(goal, progress, recent, milestone, today);
+        long start = System.nanoTime();
         Optional<Reply> reply = ask(facts, goal.getId());
+        long ms = (System.nanoTime() - start) / 1_000_000;
 
         // 4. OUTPUT: check the answer in code. Only an answer that passes is used, and saved.
         if (reply.isPresent()) {
@@ -98,12 +100,15 @@ public class NudgeService {
             if (problem.isEmpty()) {
                 var nudge = new Nudge(answer.strip(), "ai", basedOn);
                 saved.put(goal.getId(), new Saved(today, nudge));
+                log.info("Nudge for goal {} from the AI in {} ms", goal.getId(), ms);
                 return nudge;
             }
-            log.warn("Nudge for goal {} failed our checks ({}): {}", goal.getId(), problem.get(), answer);
+            log.warn("Nudge for goal {} failed our checks ({})", goal.getId(), problem.get());
+            log.debug("The answer for goal {}: {}", goal.getId(), answer);
         }
 
         // 5. FAILURE: anything went wrong → the plain nudge. The user always gets something.
+        log.info("Nudge for goal {}: sent the fallback after {} ms", goal.getId(), ms);
         return new Nudge(FallbackNudge.write(progress, milestone), "fallback", basedOn);
     }
 

@@ -50,6 +50,13 @@ class PasswordTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    @DisplayName("the health check needs no password, but other actuator addresses do")
+    void healthIsOpen() throws Exception {
+        mvc.perform(get("/actuator/health")).andExpect(status().isOk());
+        mvc.perform(get("/actuator/env")).andExpect(status().isUnauthorized());
+    }
+
     private static org.springframework.http.HttpHeaders basic(String password) {
         var headers = new org.springframework.http.HttpHeaders();
         headers.setBasicAuth("me", password);

@@ -54,6 +54,7 @@ public class MilestonePlanner {
         //    A goal's "why" is optional, so we send "not given" when it's empty.
         //    Low temperature: steadier, more predictable plans.
         //    entity(...) asks for JSON shaped like MilestonePlan and turns it into one.
+        long start = System.nanoTime();
         MilestonePlan plan;
         try {
             plan = ChatClient.create(model).prompt()
@@ -67,15 +68,18 @@ public class MilestonePlanner {
         } catch (JacksonException e) {
             // JacksonException: the answer couldn't be read as JSON in our shape.
             // (Other errors, like a bad key, are NOT caught here, so you see the real problem.)
-            log.warn("Milestone answer for goal {} wasn't valid JSON: {}", goal.getId(), e.getMessage());
+            log.warn("Milestone answer for goal {} wasn't valid JSON", goal.getId());
+            log.debug("The answer for goal {}: {}", goal.getId(), e.getMessage());
             throw unusable();
         }
 
         // 3. Never trust the answer blindly: check it before anything gets saved.
         if (!isUsable(plan)) {
-            log.warn("Milestone answer for goal {} failed our checks: {}", goal.getId(), plan);
+            log.warn("Milestone answer for goal {} failed our checks", goal.getId());
+            log.debug("The answer for goal {}: {}", goal.getId(), plan);
             throw unusable();
         }
+        log.info("Planned 12 milestones for goal {} in {} ms", goal.getId(), (System.nanoTime() - start) / 1_000_000);
         return plan.milestones();
     }
 
