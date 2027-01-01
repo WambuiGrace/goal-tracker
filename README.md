@@ -195,6 +195,12 @@ from different configurations. The application never drops an existing vector ta
 Search does not require a working chat request, but it does require a valid Gemini key,
 embedding-model access, and available quota. A chat 502 is a separate issue.
 
+## Password
+
+Set `APP_PASSWORD` to require a password for every page and API address. The
+browser asks for it; any username works. Use a long one, because failed tries are
+not limited. On Render, add it under Environment. Leave it unset on your laptop.
+
 ## Tests
 
 ```powershell
